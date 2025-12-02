@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>My Auctions</h2>
+        <a class="btn btn-primary" href="{{ url_for('main.create_auction') }}">Create New Auction</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    {% if auctions and auctions|length > 0 %}
+    <div class="row">
+        {% for auction in auctions %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                {% if auction.image_url %}
+                <img src="{{ auction.image_url }}" class="card-img-top" alt="{{ auction.title }}">
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ auction.title }}</h5>
+                    <p class="card-text text-truncate">{{ auction.description }}</p>
+                    <p class="mb-1"><strong>Current Price:</strong> ${{ '%.2f'|format(auction.current_price or auction.starting_price) }}</p>
+                    <p class="mb-1"><strong>Ends:</strong> {{ auction.end_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    <a href="{{ url_for('main.auction_detail', auction_id=auction.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">You don't have any auctions yet. <a href="{{ url_for('main.create_auction') }}">Create one now</a>.</div>
+    {% endif %}
+</div>
+{% endblock %}
