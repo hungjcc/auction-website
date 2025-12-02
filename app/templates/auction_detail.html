@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <img src="{{ auction.image_url }}" class="img-fluid" alt="{{ auction.title }}">
+    </div>
+    <div class="col-md-6">
+        <h1>{{ auction.title }}</h1>
+        <p>{{ auction.description }}</p>
+        <p><strong>Starting Price:</strong> ${{ auction.starting_price }}</p>
+        <p><strong>Current Price:</strong> ${{ auction.current_price }}</p>
+        <p><strong>Ends:</strong> {{ auction.end_time.strftime('%Y-%m-%d %H:%M') }}</p>
+        <p><strong>Seller:</strong> {{ auction.seller.username }}</p>
+        
+        {% if current_user.is_authenticated and auction.is_active %}
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                {{ form.amount.label(class="form-label") }}
+                {{ form.amount(class="form-control") }}
+            </div>
+            {{ form.submit(class="btn btn-success") }}
+        </form>
+        {% endif %}
+        
+        <h3 class="mt-4">Bid History</h3>
+        <ul class="list-group">
+            {% for bid in auction.bids %}
+            <li class="list-group-item">
+                ${{ bid.amount }} by {{ bid.bidder.username }} at {{ bid.created_at.strftime('%Y-%m-%d %H:%M') }}
+            </li>
+            {% else %}
+            <li class="list-group-item">No bids yet</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

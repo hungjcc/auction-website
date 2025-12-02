@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <!-- 欢迎横幅 -->
+    <div class="jumbotron bg-light p-5 rounded-3 mb-4">
+        <h1 class="display-4">🏷️ Welcome to Simple Auction</h1>
+        <p class="lead">Discover amazing items and place your bids. Find unique treasures at great prices!</p>
+        <hr class="my-4">
+        {% if not current_user.is_authenticated %}
+        <p>Join our community of buyers and sellers today!</p>
+        <a class="btn btn-primary btn-lg" href="{{ url_for('main.register') }}" role="button">Get Started</a>
+        {% else %}
+        <p>Ready to sell your items? Create a new auction now!</p>
+        <a class="btn btn-success btn-lg" href="{{ url_for('main.create_auction') }}" role="button">Create Auction</a>
+        {% endif %}
+    </div>
+
+    <!-- 页面标题和统计 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🛍️ Active Auctions</h2>
+        <span class="badge bg-primary fs-6">{{ auctions|length }} active auctions</span>
+    </div>
+
+    <!-- 搜索和筛选区域（预留功能） -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" class="form-control" placeholder="Search auctions..." id="searchInput">
+                <button class="btn btn-outline-secondary" type="button" onclick="searchAuctions()">
+                    🔍 Search
+                </button>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <select class="form-select" id="sortSelect" onchange="sortAuctions()">
+                <option value="newest">Newest First</option>
+                <option value="ending">Ending Soon</option>
+                <option value="price_high">Highest Price</option>
+                <option value="price_low">Lowest Price</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 拍卖列表 -->
+    {% if auctions %}
+    <div class="row" id="auctionsContainer">
+        {% for auction in auctions %}
+        <div class="col-lg-4 col-md-6 mb-4 auction-item">
+            <div class="card h-100 shadow-sm">
+                <!-- 图片区域 -->
+                <div class="position-relative">
+                    <img 
+                        src="{{ auction.image_url }}" 
+                        class="card-img-top" 
+                        alt="{{ auction.title }}"
+                        style="height: 200px; object-fit: cover;"
+                        onerror="this.src='https://via.placeholder.com/400x200/6c757d/ffffff?text=No+Image'"
+                    >
+                    <!-- 状态标签 -->
+                    <div class="position-absolute top-0 end-0 m-2">
+                        {% if auction.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Ended</span>
+                        {% endif %}
+                    </div>
+                    <!-- 时间标签 -->
+                    <div class="position-absolute bottom-0 start-0 m-2">
+                        <small class="badge bg-dark">
+                            ⏱️ {{ auction.end_time.strftime('%m/%d %H:%M') }}
+                        </small>
+                    </div>
+                </div>
+
+                <div class="card-body d-flex flex-column">
+                    <!-- 标题和描述 -->
+                    <h5 class="card-title">{{ auction.title }}</h5>
+                    <p class="card-text text-muted flex-grow-1">
+                        {{ auction.description[:100] }}{% if auction.description|length > 100 %}...{% endif %}
+                    </p>
+                    
+                    <!-- 价格信息 -->
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Starting Price:</span>
+                            <strong>${{ "%.2f"|format(auction.starting_price) }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Current Bid:</span>
+                            <strong class="text-success">${{ "%.2f"|format(auction.current_price) }}</strong>
+                        </div>
+                    </div>
+
+                    <!-- 出价信息 -->
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            {% set bid_count = auction.bids|length %}
+                            {% if bid_count == 0 %}
+                                No bids yet
+                            {% elif bid_count == 1 %}
+                                1 bid
+                            {% else %}
+                                {{ bid_count }} bids
+                            {% endif %}
+                        </small>
+                    </div>
+
+                    <!-- 卖家信息 -->
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            Seller: <strong>@{{ auction.seller.username }}</strong>
+                        </small>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="mt-auto">
+                        <a href="{{ url_for('main.auction_detail', auction_id=auction.id) }}" 
+                           class="btn btn-primary w-100">
+                            {% if auction.is_active %}
+                                🎯 Place Bid
+                            {% else %}
+                                📋 View Details
+                            {% endif %}
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 卡片底部 -->
+                <div class="card-footer bg-transparent">
+                    <small class="text-muted">
+                        Listed {{ auction.created_at.strftime('%b %d, %Y') }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- 没有拍卖时的显示 -->
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="fas fa-gavel" style="font-size: 4rem; color: #6c757d;"></i>
+        </div>
+        <h3 class="text-muted">No Active Auctions</h3>
+        <p class="text-muted mb-4">There are no active auctions at the moment.</p>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('main.create_auction') }}" class="btn btn-primary btn-lg">
+            🚀 Create First Auction
+        </a>
+        {% else %}
+        <p>Be the first to create an auction by registering an account!</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 功能说明区域 -->
+    <div class="row mt-5">
+        <div class="col-md-4 mb-3">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="fas fa-search" style="font-size: 2rem; color: #0d6efd;"></i>
+                </div>
+                <h5>Browse Items</h5>
+                <p class="text-muted">Discover unique items from various categories</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="fas fa-gavel" style="font-size: 2rem; color: #198754;"></i>
+                </div>
+                <h5>Place Bids</h5>
+                <p class="text-muted">Competitive bidding for the best prices</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="fas fa-shield-alt" style="font-size: 2rem; color: #6f42c1;"></i>
+                </div>
+                <h5>Secure Trading</h5>
+                <p class="text-muted">Safe and reliable trading environment</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 简单的 JavaScript 功能 -->
+<script>
+// 搜索功能（前端模拟）
+function searchAuctions() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const auctionItems = document.querySelectorAll('.auction-item');
+    
+    auctionItems.forEach(item => {
+        const title = item.querySelector('.card-title').textContent.toLowerCase();
+        const description = item.querySelector('.card-text').textContent.toLowerCase();
+        
+        if (title.includes(searchTerm) || description.includes(searchTerm)) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+// 排序功能（前端模拟）
+function sortAuctions() {
+    const sortBy = document.getElementById('sortSelect').value;
+    const container = document.getElementById('auctionsContainer');
+    const items = Array.from(container.querySelectorAll('.auction-item'));
+    
+    items.sort((a, b) => {
+        switch(sortBy) {
+            case 'newest':
+                return 0; // 后端已经按时间排序
+            case 'ending':
+                return 0; // 需要后端支持
+            case 'price_high':
+                const priceA = parseFloat(a.querySelector('.text-success').textContent.replace('$', ''));
+                const priceB = parseFloat(b.querySelector('.text-success').textContent.replace('$', ''));
+                return priceB - priceA;
+            case 'price_low':
+                const priceALow = parseFloat(a.querySelector('.text-success').textContent.replace('$', ''));
+                const priceBLow = parseFloat(b.querySelector('.text-success').textContent.replace('$', ''));
+                return priceALow - priceBLow;
+            default:
+                return 0;
+        }
+    });
+    
+    // 清空容器并重新添加排序后的项目
+    items.forEach(item => container.appendChild(item));
+}
+
+// 输入框回车搜索
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        searchAuctions();
+    }
+});
+</script>
+
+<!-- 添加 Font Awesome 图标 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+.card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
+}
+
+.jumbotron {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.badge {
+    font-size: 0.7rem;
+}
+</style>
+{% endblock %}
